@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Incidents · LogSage</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="nav">
+      <a class="brand" href="/">
+        <div class="logo">L</div>
+        <div>LogSage</div>
+      </a>
+      <div class="navlinks">
+        <a href="/">Dashboard</a>
+        <a class="active" href="/incidents">Incidents</a>
+        <a href="/api/v1/incidents" target="_blank">API</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="hero">
+      <div class="kicker">Incident list</div>
+      <div class="h1">Browse, filter, and open an incident.</div>
+      <div class="sub">This page is what you’d use during on-call. Click an incident to see correlated anomalies + recent logs.</div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead">
+        <h2>Incidents</h2>
+        <div class="pill">{{ incidents|length }} shown</div>
+      </div>
+
+      <div class="toolbar">
+        <input class="input" data-filter placeholder="Filter incidents…" />
+        <a class="btn" href="/">Back to dashboard</a>
+      </div>
+
+      <div data-list>
+        {% for inc in incidents %}
+          <div class="item" data-item data-text="{{ inc.service }} {{ inc.title }} {{ inc.sample_message }}">
+            <div class="rowmeta">
+              <div>
+                <time data-iso="{{ inc.created_at }}"></time> · {{ inc.service }} · {{ inc.log_count }} logs
+              </div>
+              <div class="badges">
+                <span class="badge sev">severity {{ '%.1f'|format(inc.severity_score) }}</span>
+                {% if inc.alerted == 1 %}
+                  <span class="badge alerted">Alerted</span>
+                {% else %}
+                  <span class="badge">Not alerted</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="title"><a href="/incidents/{{ inc.id }}">{{ inc.title }}</a></div>
+            <div class="mini">{{ inc.sample_message[:200] }}</div>
+            <div class="actions">
+              <a class="btn" href="/incidents/{{ inc.id }}">Open incident</a>
+              <a class="btn" href="/api/v1/incidents/{{ inc.id }}/correlation" target="_blank">Correlation JSON</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Hint: enable Slack webhook in <code>.env</code> to see “Alerted” turn on for high severity clusters.</div>
+      <div></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

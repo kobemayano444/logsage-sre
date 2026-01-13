@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LogSage</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="nav">
+      <a class="brand" href="/">
+        <div class="logo">L</div>
+        <div>LogSage</div>
+      </a>
+      <div class="navlinks">
+        <a class="active" href="/">Dashboard</a>
+        <a href="/incidents">Incidents</a>
+        <a href="/api/v1/incidents" target="_blank">API</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="hero">
+      <div class="kicker">SRE Console</div>
+      <div class="h1"><span data-greeting></span> Here’s what needs attention.</div>
+      <div class="sub">
+        LogSage groups noisy backend errors into incidents, flags metric anomalies, and shows quick correlation
+        so you can decide what to fix first — without scrolling through a thousand logs.
+      </div>
+      <div class="smallnote">Tip: run <code>python scripts\generate_sample_data.py</code> if this is empty.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="cardhead">
+          <h2>Top incidents</h2>
+          <div class="pill">Clustering · Alerts</div>
+        </div>
+
+        <div class="toolbar">
+          <input class="input" data-filter placeholder="Filter incidents (service, keyword, error type…)" />
+          <a class="btn" href="/incidents">View all</a>
+        </div>
+
+        <div data-list>
+          {% if incidents|length == 0 %}
+            <div class="smallnote">No incidents yet. Send logs and they’ll show up here.</div>
+          {% endif %}
+
+          {% for inc in incidents %}
+            <div class="item" data-item data-text="{{ inc.service }} {{ inc.title }} {{ inc.sample_message }}">
+              <div class="rowmeta">
+                <div>
+                  <time data-iso="{{ inc.created_at }}"></time>
+                  · <span>{{ inc.service }}</span>
+                </div>
+                <div class="badges">
+                  <span class="badge sev">severity {{ '%.1f'|format(inc.severity_score) }}</span>
+                  {% if inc.alerted == 1 %}
+                    <span class="badge alerted">Alerted</span>
+                  {% else %}
+                    <span class="badge">Not alerted</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="title"><a href="/incidents/{{ inc.id }}">{{ inc.title }}</a></div>
+              <div class="mini">{{ inc.sample_message[:170] }}</div>
+
+              <div class="actions">
+                <a class="btn" href="/incidents/{{ inc.id }}">Open incident</a>
+                <a class="btn" href="/api/v1/incidents/{{ inc.id }}" target="_blank">Raw JSON</a>
+                <a class="btn" href="/api/v1/incidents/{{ inc.id }}/correlation" target="_blank">Correlation</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cardhead">
+          <h2>Metric anomalies</h2>
+          <div class="pill">Z-score ≥ 3</div>
+        </div>
+
+        {% if anomalies|length == 0 %}
+          <div class="smallnote">No anomalies yet.</div>
+        {% endif %}
+
+        {% for a in anomalies %}
+          <div class="item" data-item data-text="{{ a.service }} {{ a.name }}">
+            <div class="rowmeta">
+              <div><time data-iso="{{ a.ts }}"></time> · {{ a.service }}</div>
+              <div class="badge sev">{{ a.name }}</div>
+            </div>
+            <div class="title">{{ '%.3f'|format(a.value) }} <span class="mini">(z={{ '%.2f'|format(a.z_score or 0) }})</span></div>
+            <div class="mini">If this lines up with an incident window, you’ll see it in the incident view.</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>LogSage · incident triage demo</div>
+      <div>FastAPI · SQLite · anomaly scoring + correlation</div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

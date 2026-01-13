@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Incident #{{ incident.id }} · LogSage</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="nav">
+      <a class="brand" href="/">
+        <div class="logo">L</div>
+        <div>LogSage</div>
+      </a>
+      <div class="navlinks">
+        <a href="/">Dashboard</a>
+        <a class="active" href="/incidents">Incidents</a>
+        <a href="/api/v1/incidents/{{ incident.id }}" target="_blank">Raw JSON</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="hero">
+      <div class="kicker">Incident</div>
+      <div class="h1">{{ incident.title }}</div>
+      <div class="sub">
+        <time data-iso="{{ incident.created_at }}"></time> · <b>{{ incident.service }}</b> · {{ incident.log_count }} logs
+      </div>
+
+      <div class="actions" style="margin-top:12px">
+        <span class="badge sev">severity {{ '%.1f'|format(incident.severity_score) }}</span>
+        {% if incident.alerted == 1 %}
+          <span class="badge alerted">Alerted</span>
+        {% else %}
+          <span class="badge">Not alerted</span>
+        {% endif %}
+        <a class="btn" href="/api/v1/incidents/{{ incident.id }}/correlation" target="_blank">Correlation JSON</a>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:8px">
+      <div class="card">
+        <div class="cardhead">
+          <h2>Correlated anomalies</h2>
+          <div class="pill">{{ correlated|length }} found</div>
+        </div>
+
+        {% if correlated|length == 0 %}
+          <div class="smallnote">No anomalies matched the incident window yet.</div>
+        {% endif %}
+
+        {% for a in correlated %}
+          <div class="item">
+            <div class="rowmeta">
+              <div><time data-iso="{{ a.ts }}"></time> · {{ a.service }}</div>
+              <div class="badge sev">{{ a.name }}</div>
+            </div>
+            <div class="title">{{ '%.3f'|format(a.value) }} <span class="mini">(z={{ '%.2f'|format(a.z_score or 0) }})</span></div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <div class="cardhead">
+          <h2>Recent logs</h2>
+          <div class="pill">latest {{ logs|length }}</div>
+        </div>
+
+        {% for l in logs %}
+          <div class="item">
+            <div class="rowmeta">
+              <div><time data-iso="{{ l.ts }}"></time> · {{ l.level }} · {{ l.service }}</div>
+              <div class="badge sev">log #{{ l.id }}</div>
+            </div>
+            <div class="mini" style="margin-top:6px">{{ l.message }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="footer">
+      <div><a href="/incidents">← Back to incidents</a></div>
+      <div>Tip: if this looks empty, run the demo generator and refresh.</div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
